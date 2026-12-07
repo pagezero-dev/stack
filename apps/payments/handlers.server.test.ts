@@ -19,6 +19,33 @@ import {
 import { onPaymentRevoked, onPaymentSuccess } from "./handlers.server"
 import type { PaymentsConfig } from "./types"
 
+type PaymentSuccessEvent = Parameters<typeof onPaymentSuccess>[0]
+type PaymentRevokedEvent = Parameters<typeof onPaymentRevoked>[0]
+
+function paymentSuccessEvent(
+  type: PaymentSuccessEvent["type"],
+  data: { product_id: string; customer: { email: string } },
+): PaymentSuccessEvent {
+  return {
+    type,
+    timestamp: new Date().toISOString(),
+    api_version: "2026-10",
+    data,
+  } as unknown as PaymentSuccessEvent
+}
+
+function paymentRevokedEvent(
+  type: PaymentRevokedEvent["type"],
+  data: { product_id: string; customer: { email: string } },
+): PaymentRevokedEvent {
+  return {
+    type,
+    timestamp: new Date().toISOString(),
+    api_version: "2026-10",
+    data,
+  } as unknown as PaymentRevokedEvent
+}
+
 vi.mock("@/db/main", () => ({
   getMainDb: vi.fn(),
 }))
@@ -77,16 +104,12 @@ describe("payment handlers", () => {
 
   describe.each(["order.paid", "subscription.active"] as const)("on '%s' event", (eventType) => {
     it("grants access to a new user", async () => {
-      await onPaymentSuccess({
-        type: eventType,
-        timestamp: new Date(),
-        data: {
-          productId: "pro-preview-product-id",
-          customer: {
-            email: "new@example.com",
-          },
-        },
-      } as Parameters<typeof onPaymentSuccess>[0])
+      await onPaymentSuccess(
+        paymentSuccessEvent(eventType, {
+          product_id: "pro-preview-product-id",
+          customer: { email: "new@example.com" },
+        }),
+      )
 
       const created = await getUserByEmail("new@example.com")
       if (!created) {
@@ -101,16 +124,12 @@ describe("payment handlers", () => {
 
     it("grants access to an existing user", async () => {
       expect(await hasUserRole(existingUserId, "premium")).toBe(false)
-      await onPaymentSuccess({
-        type: eventType,
-        timestamp: new Date(),
-        data: {
-          productId: "pro-preview-product-id",
-          customer: {
-            email: "existing@example.com",
-          },
-        },
-      } as Parameters<typeof onPaymentSuccess>[0])
+      await onPaymentSuccess(
+        paymentSuccessEvent(eventType, {
+          product_id: "pro-preview-product-id",
+          customer: { email: "existing@example.com" },
+        }),
+      )
 
       expect(await hasUserRole(existingUserId, "premium")).toBe(true)
       expect(sendAccessGrantedEmail).toHaveBeenCalledWith({
@@ -122,31 +141,23 @@ describe("payment handlers", () => {
     it("is a no-op when user already has access", async () => {
       await grantUserRole(existingUserId, "premium")
 
-      await onPaymentSuccess({
-        type: eventType,
-        timestamp: new Date(),
-        data: {
-          productId: "pro-preview-product-id",
-          customer: {
-            email: "existing@example.com",
-          },
-        },
-      } as Parameters<typeof onPaymentSuccess>[0])
+      await onPaymentSuccess(
+        paymentSuccessEvent(eventType, {
+          product_id: "pro-preview-product-id",
+          customer: { email: "existing@example.com" },
+        }),
+      )
 
       expect(sendAccessGrantedEmail).not.toHaveBeenCalled()
     })
 
     it("sends failure email when product is not found", async () => {
-      await onPaymentSuccess({
-        type: eventType,
-        timestamp: new Date(),
-        data: {
-          productId: "not-found-product-id",
-          customer: {
-            email: "existing@example.com",
-          },
-        },
-      } as Parameters<typeof onPaymentSuccess>[0])
+      await onPaymentSuccess(
+        paymentSuccessEvent(eventType, {
+          product_id: "not-found-product-id",
+          customer: { email: "existing@example.com" },
+        }),
+      )
 
       expect(sendAccessFailureEmail).toHaveBeenCalledWith({
         to: "existing@example.com",
@@ -159,16 +170,12 @@ describe("payment handlers", () => {
     (eventType) => {
       it("revokes user access", async () => {
         await grantUserRole(existingUserId, "premium")
-        await onPaymentRevoked({
-          type: eventType,
-          timestamp: new Date(),
-          data: {
-            productId: "pro-preview-product-id",
-            customer: {
-              email: "existing@example.com",
-            },
-          },
-        } as Parameters<typeof onPaymentRevoked>[0])
+        await onPaymentRevoked(
+          paymentRevokedEvent(eventType, {
+            product_id: "pro-preview-product-id",
+            customer: { email: "existing@example.com" },
+          }),
+        )
 
         expect(await hasUserRole(existingUserId, "premium")).toBe(false)
         expect(sendAccessRevokedEmail).toHaveBeenCalledWith({
@@ -178,31 +185,23 @@ describe("payment handlers", () => {
       })
 
       it("is a no-op when user is not found", async () => {
-        await onPaymentRevoked({
-          type: eventType,
-          timestamp: new Date(),
-          data: {
-            productId: "pro-preview-product-id",
-            customer: {
-              email: "not-found@example.com",
-            },
-          },
-        } as Parameters<typeof onPaymentRevoked>[0])
+        await onPaymentRevoked(
+          paymentRevokedEvent(eventType, {
+            product_id: "pro-preview-product-id",
+            customer: { email: "not-found@example.com" },
+          }),
+        )
 
         expect(sendAccessRevokedEmail).not.toHaveBeenCalled()
       })
 
       it("is a no-op when product is not found", async () => {
-        await onPaymentRevoked({
-          type: eventType,
-          timestamp: new Date(),
-          data: {
-            productId: "not-found-product-id",
-            customer: {
-              email: "existing@example.com",
-            },
-          },
-        } as Parameters<typeof onPaymentRevoked>[0])
+        await onPaymentRevoked(
+          paymentRevokedEvent(eventType, {
+            product_id: "not-found-product-id",
+            customer: { email: "existing@example.com" },
+          }),
+        )
 
         expect(sendAccessRevokedEmail).not.toHaveBeenCalled()
       })

@@ -1,5 +1,5 @@
 import { checkout, polar, portal, webhooks } from "@polar-sh/better-auth"
-import { Polar } from "@polar-sh/sdk"
+import { createPolarCore } from "@polar-sh/sdk/2026-10"
 import { APIError, createAuthEndpoint } from "better-auth/api"
 import { env } from "cloudflare:workers"
 
@@ -37,9 +37,9 @@ export function createPolarPlugins() {
     return [createPolarNotConfiguredPlugin()]
   }
 
-  const polarClient = new Polar({
+  const polarClient = createPolarCore({
     accessToken,
-    server: getAppMode() === "production" ? "production" : "sandbox",
+    environment: getAppMode() === "production" ? "production" : "sandbox",
   })
 
   const checkoutPlugin = checkout({

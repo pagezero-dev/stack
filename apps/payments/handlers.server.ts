@@ -1,7 +1,4 @@
-import type { WebhookOrderPaidPayload } from "@polar-sh/sdk/models/components/webhookorderpaidpayload"
-import type { WebhookOrderRefundedPayload } from "@polar-sh/sdk/models/components/webhookorderrefundedpayload"
-import type { WebhookSubscriptionActivePayload } from "@polar-sh/sdk/models/components/webhooksubscriptionactivepayload"
-import type { WebhookSubscriptionRevokedPayload } from "@polar-sh/sdk/models/components/webhooksubscriptionrevokedpayload"
+import type { webhooks } from "@polar-sh/sdk/2026-10"
 
 import { grantUserRole, hasUserRole, revokeUserRole } from "@/auth/roles.server"
 import { getOrCreateUserByEmail, getUserByEmail } from "@/auth/user.server"
@@ -12,8 +9,12 @@ import {
   sendAccessRevokedEmail,
 } from "@/email/templates.server"
 
-type PaymentSuccessEvent = WebhookOrderPaidPayload | WebhookSubscriptionActivePayload
-type PaymentRevokedEvent = WebhookOrderRefundedPayload | WebhookSubscriptionRevokedPayload
+type PaymentSuccessEvent =
+  | webhooks.WebhookOrderPaidPayload
+  | webhooks.WebhookSubscriptionActivePayload
+type PaymentRevokedEvent =
+  | webhooks.WebhookOrderRefundedPayload
+  | webhooks.WebhookSubscriptionRevokedPayload
 
 function getProductConfig(productId: string | null | undefined) {
   if (!productId) {
@@ -31,7 +32,7 @@ export async function onPaymentSuccess(event: PaymentSuccessEvent) {
     throw new Error("Customer email not found")
   }
 
-  const productConfig = getProductConfig(event.data.productId)
+  const productConfig = getProductConfig(event.data.product_id)
   if (!productConfig) {
     await sendAccessFailureEmail({ to: email })
     return
@@ -56,7 +57,7 @@ export async function onPaymentRevoked(event: PaymentRevokedEvent) {
     throw new Error("Customer email not found")
   }
 
-  const productConfig = getProductConfig(event.data.productId)
+  const productConfig = getProductConfig(event.data.product_id)
   if (!productConfig) {
     return
   }
