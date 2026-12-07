@@ -17,3 +17,7 @@ bunx pagezero@latest init
 ## Documentation
 
 Visit **[docs.pagezero.dev](https://docs.pagezero.dev/getting-started/quick-start/)** for setup guides, feature docs, and reference.
+
+## Source
+
+**[github.com/pagezero-dev/stack](https://github.com/pagezero-dev/stack)**
