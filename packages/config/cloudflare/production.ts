@@ -4,8 +4,8 @@ const production: CloudflareConfig = {
   d1: [
     {
       binding: "DB_MAIN",
-      name: "pagezero-production",
-      id: "1e6b30f9-afaa-4368-8b76-06ed8d4fe737",
+      name: "stack-production",
+      id: "1d07840d-fe3b-49e4-875c-c2464ca1229c",
       migrationsDir: "./packages/db/main/migrations",
     },
   ],
