@@ -2,6 +2,12 @@ import { bindings, defineConfig } from "cf/config"
 
 import { getCloudflareConfig } from "./packages/config/cloudflare/index.ts"
 
+function d1Binding(database: { name: string; id?: string }) {
+  return database.id
+    ? bindings.d1({ name: database.name, id: database.id })
+    : bindings.d1({ name: database.name })
+}
+
 /**
  * Import `packages/config/cloudflare`, not `packages/config`. The
  * Cloudflare Vite plugin adds every file imported here to
@@ -15,7 +21,7 @@ function worker(mode: string) {
   }
 
   return {
-    name: "pagezero",
+    name: "stack",
     compatibilityDate: "2026-08-30",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint: "@tanstack/react-start/server-entry",
@@ -40,12 +46,9 @@ function worker(mode: string) {
       ...Object.fromEntries(
         cloudflare.d1
           .filter((database) => database.binding !== "DB_MAIN")
-          .map((database) => [
-            database.binding,
-            bindings.d1({ name: database.name, id: database.id }),
-          ]),
+          .map((database) => [database.binding, d1Binding(database)]),
       ),
-      DB_MAIN: bindings.d1({ name: dbMain.name, id: dbMain.id }),
+      DB_MAIN: d1Binding(dbMain),
       ASSETS: bindings.assets(),
     },
   }
