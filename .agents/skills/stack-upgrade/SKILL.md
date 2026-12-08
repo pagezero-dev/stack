@@ -1,12 +1,12 @@
 ---
-name: pagezero-upgrade
+name: stack-upgrade
 description: >-
   Upgrade a PageZERO-based project to the latest starter while keeping
   project-specific business logic and marketing content. Invoke only via
-  /pagezero-upgrade; do not apply from ambient context.
+  /stack-upgrade; do not apply from ambient context.
 ---
 
-# PageZERO Upgrade
+# Stack Upgrade
 
 The project is based on the PageZERO starter. Run the official upgrade CLI (it overwrites files), then reconcile from a pre-upgrade snapshot.
 
@@ -25,7 +25,7 @@ Do not assume a local starter checkout or a fixed PageZERO layout. Discover what
 ## Workflow
 
 ```
-- [ ] 1. Clean tree; branch off main if needed (`chore/pagezero-upgrade`)
+- [ ] 1. Clean tree; branch off main if needed (`chore/stack-upgrade`)
 - [ ] 2. Snapshot PRE_HEAD and project identity
 - [ ] 3. bunx pagezero@latest upgrade -y
 - [ ] 4. Classify every change
