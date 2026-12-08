@@ -5,6 +5,7 @@ const production: CloudflareConfig = {
     {
       binding: "DB_MAIN",
       name: "stack-production",
+      id: "1d07840d-fe3b-49e4-875c-c2464ca1229c",
       migrationsDir: "./packages/db/main/migrations",
     },
   ],
