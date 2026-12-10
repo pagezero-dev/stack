@@ -1,12 +1,12 @@
 import { checkout, polar, portal, webhooks } from "@polar-sh/better-auth"
 import { createPolarCore } from "@polar-sh/sdk/2026-10"
+import type { BetterAuthPlugin } from "better-auth"
 import { APIError, createAuthEndpoint } from "better-auth/api"
 import { env } from "cloudflare:workers"
 
 import config from "@/config"
 import { getAppMode } from "@/core"
-
-import { onPaymentRefunded, onPaymentRevoked, onPaymentSuccess } from "./handlers.server"
+import { onPaymentRefunded, onPaymentRevoked, onPaymentSuccess } from "@/payments/handlers.server"
 
 export const POLAR_NOT_CONFIGURED_MESSAGE =
   "Polar is not configured. Set POLAR_ACCESS_TOKEN to enable payments."
@@ -28,13 +28,13 @@ function createPolarNotConfiguredPlugin() {
         })
       }),
     },
-  }
+  } satisfies BetterAuthPlugin
 }
 
 export function createPolarPlugins() {
   const accessToken = env.POLAR_ACCESS_TOKEN
   if (!accessToken) {
-    return [createPolarNotConfiguredPlugin()]
+    return createPolarNotConfiguredPlugin()
   }
 
   const polarClient = createPolarCore({
@@ -58,13 +58,11 @@ export function createPolarPlugins() {
       })
     : null
 
-  return [
-    polar({
-      client: polarClient,
-      createCustomerOnSignUp: false,
-      use: webhookPlugin
-        ? [checkoutPlugin, portalPlugin, webhookPlugin]
-        : [checkoutPlugin, portalPlugin],
-    }),
-  ]
+  return polar({
+    client: polarClient,
+    createCustomerOnSignUp: false,
+    use: webhookPlugin
+      ? [checkoutPlugin, portalPlugin, webhookPlugin]
+      : [checkoutPlugin, portalPlugin],
+  })
 }

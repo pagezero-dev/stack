@@ -8,9 +8,9 @@ import config from "@/config"
 import { getMainDb } from "@/db/main"
 import * as schema from "@/db/main/schema"
 import { sendAuthOtpEmail } from "@/email/templates.server"
-import { createPolarPlugins } from "@/payments/better-auth.server"
 
 import { ac, admin as adminRole, elite, premium, user } from "./access"
+import { createPolarPlugins } from "./plugins/polar.server"
 import { createAuthTurnstilePlugin } from "./plugins/turnstile.server"
 
 export const auth = betterAuth({
@@ -43,7 +43,7 @@ export const auth = betterAuth({
         elite,
       },
     }),
-    ...createPolarPlugins(),
+    createPolarPlugins(),
     tanstackStartCookies(),
   ],
 })
