@@ -53,6 +53,7 @@ interface PaymentRefundedEventData {
   subscription_id?: string | null
   status?: "draft" | "pending" | "paid" | "refunded" | "partially_refunded" | "void"
   refunded_amount?: number
+  refunded_tax_amount?: number
   total_amount?: number
 }
 
@@ -253,8 +254,9 @@ describe("payment handlers", () => {
           customer: { email: "existing@example.com" },
           subscription_id: null,
           status: "paid",
-          refunded_amount: 1000,
-          total_amount: 1000,
+          refunded_amount: 9000,
+          refunded_tax_amount: 720,
+          total_amount: 9720,
         }),
       )
 
@@ -263,6 +265,24 @@ describe("payment handlers", () => {
         to: "existing@example.com",
         productName: "Pro",
       })
+    })
+
+    it("does not revoke when the pre-tax refund does not cover tax", async () => {
+      await grantUserRole(existingUserId, "premium")
+      await onPaymentRefunded(
+        paymentRefundedEvent({
+          product_id: "pro-preview-product-id",
+          customer: { email: "existing@example.com" },
+          subscription_id: null,
+          status: "paid",
+          refunded_amount: 9000,
+          refunded_tax_amount: 0,
+          total_amount: 9720,
+        }),
+      )
+
+      expect(await hasUserRole(existingUserId, "premium")).toBe(true)
+      expect(sendAccessRevokedEmail).not.toHaveBeenCalled()
     })
 
     it("does not revoke or email for a partial one-time refund", async () => {
