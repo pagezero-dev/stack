@@ -1,13 +1,13 @@
 import { redirect } from "@tanstack/react-router"
 import { createServerFn } from "@tanstack/react-start"
-import { getRequestHeader, getRequestHeaders } from "@tanstack/react-start/server"
+import { getRequestHeaders } from "@tanstack/react-start/server"
 import { env } from "cloudflare:workers"
 import { z } from "zod"
 
-import { validateTurnstile } from "@/cloudflare/turnstile"
 import { parseFormData } from "@/form"
 
 import { auth } from "../auth.server"
+import { headersWithTurnstileToken } from "../plugins/turnstile.server"
 import { getRedirectUrl } from "../redirect"
 
 export const loginFormSchema = z.object({
@@ -37,22 +37,7 @@ export const loginFormAction = createServerFn({ method: "POST" })
   .validator((data: FormData) => parseFormData(loginFormSchema, data))
   .handler(async ({ data }) => {
     const { email, otp, redirectTo, "cf-turnstile-response": turnstileResponse } = data
-
-    const cloudflareTurnstileSecretKey = env.CLOUDFLARE_TURNSTILE_SECRET_KEY
-    if (cloudflareTurnstileSecretKey) {
-      const ip = getRequestHeader("CF-Connecting-IP")
-      const isHuman = await validateTurnstile({
-        secret: cloudflareTurnstileSecretKey,
-        token: turnstileResponse,
-        ip,
-      })
-
-      if (!isHuman) {
-        throw new Error("Human verification failed")
-      }
-    }
-
-    const headers = getRequestHeaders()
+    const headers = headersWithTurnstileToken(getRequestHeaders(), turnstileResponse)
 
     if (!otp) {
       try {

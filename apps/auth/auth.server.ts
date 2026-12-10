@@ -11,6 +11,7 @@ import { sendAuthOtpEmail } from "@/email/templates.server"
 import { createPolarPlugins } from "@/payments/better-auth.server"
 
 import { ac, admin as adminRole, elite, premium, user } from "./access"
+import { createAuthTurnstilePlugin } from "./plugins/turnstile.server"
 
 export const auth = betterAuth({
   database: drizzleAdapter(getMainDb(), {
@@ -25,6 +26,7 @@ export const auth = betterAuth({
     enabled: false,
   },
   plugins: [
+    createAuthTurnstilePlugin(),
     emailOTP({
       async sendVerificationOTP({ email, otp, type }) {
         if (type === "sign-in") {
