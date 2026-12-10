@@ -1,16 +1,17 @@
 import { createServerFn } from "@tanstack/react-start"
 import { getRequestHeader } from "@tanstack/react-start/server"
+import { signJWT } from "better-auth/crypto"
 import { env } from "cloudflare:workers"
 import { z } from "zod"
 
 import { validateTurnstile } from "@/cloudflare/turnstile"
 import config from "@/config"
-import { sign } from "@/crypto"
-import { expiresInMinutes } from "@/date"
 import { sendNewsletterConfirmEmail } from "@/email/templates.server"
 import { parseFormData } from "@/form"
 
 import { buildConfirmUrl } from "../newsletter.server"
+
+const CONFIRM_TOKEN_EXPIRES_IN_SECONDS = 30 * 60
 
 export const subscribeFormSchema = z.object({
   email: z.email(),
@@ -40,13 +41,8 @@ export const subscribeFormAction = createServerFn({ method: "POST" })
       }
     }
 
-    const expiresAt = expiresInMinutes(30)
-    const signature = await sign(env.BETTER_AUTH_SECRET, { email, expiresAt })
-    const confirmUrl = buildConfirmUrl(config.core.websiteUrl, {
-      email,
-      expiresAt,
-      signature,
-    })
+    const token = await signJWT({ email }, env.BETTER_AUTH_SECRET, CONFIRM_TOKEN_EXPIRES_IN_SECONDS)
+    const confirmUrl = buildConfirmUrl(config.core.websiteUrl, token)
 
     try {
       await sendNewsletterConfirmEmail({ to: email, confirmUrl })
