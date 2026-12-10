@@ -56,7 +56,6 @@ export const loginFormAction = createServerFn({ method: "POST" })
       } catch (error) {
         return {
           error: getAuthErrorMessage(error, "Failed to send an email"),
-          email,
         }
       }
 
