@@ -67,6 +67,11 @@ describe("assertCheckoutRequest", () => {
   it("rejects an unknown slug", () => {
     expectBadRequest({ slug: "not-a-product" }, CHECKOUT_SLUG_REQUIRED_MESSAGE)
   })
+
+  it("rejects inherited object property names as slugs", () => {
+    expectBadRequest({ slug: "constructor" }, CHECKOUT_SLUG_REQUIRED_MESSAGE)
+    expectBadRequest({ slug: "toString" }, CHECKOUT_SLUG_REQUIRED_MESSAGE)
+  })
 })
 
 describe("createCheckoutGuardPlugin", () => {

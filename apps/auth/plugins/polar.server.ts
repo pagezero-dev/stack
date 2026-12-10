@@ -39,8 +39,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value)
 }
 
-function hasOwn(body: Record<string, unknown>, key: string) {
-  return Object.hasOwn(body, key)
+function hasOwn(object: object, key: string) {
+  return Object.hasOwn(object, key)
 }
 
 /**
@@ -74,7 +74,7 @@ export function assertCheckoutRequest(body: unknown): void {
   }
 
   const slug = body.slug
-  if (typeof slug !== "string" || !(slug in config.payments.products)) {
+  if (typeof slug !== "string" || !hasOwn(config.payments.products, slug)) {
     throw new APIError("BAD_REQUEST", {
       message: CHECKOUT_SLUG_REQUIRED_MESSAGE,
     })
