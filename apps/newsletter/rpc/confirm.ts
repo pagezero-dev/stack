@@ -1,11 +1,13 @@
 import { notFound } from "@tanstack/react-router"
 import { createServerFn } from "@tanstack/react-start"
-import { verifyJWT } from "better-auth/crypto"
+import { symmetricDecodeJWT } from "better-auth/crypto"
 import { env } from "cloudflare:workers"
 import { Resend } from "resend"
 import { z } from "zod"
 
 import { parseFormData } from "@/form"
+
+import { NEWSLETTER_TOKEN_SALT } from "../newsletter.server"
 
 interface NewsletterConfirmJwtPayload {
   email: string
@@ -20,7 +22,11 @@ async function readConfirmPayload(token: string) {
     throw new Error("BETTER_AUTH_SECRET is not set")
   }
 
-  const payload = await verifyJWT<NewsletterConfirmJwtPayload>(token, env.BETTER_AUTH_SECRET)
+  const payload = await symmetricDecodeJWT<NewsletterConfirmJwtPayload>(
+    token,
+    env.BETTER_AUTH_SECRET,
+    NEWSLETTER_TOKEN_SALT,
+  )
   if (!payload?.email) {
     return null
   }
