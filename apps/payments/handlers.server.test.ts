@@ -16,11 +16,12 @@ import {
   sendAccessRevokedEmail,
 } from "@/email/templates.server"
 
-import { onPaymentRevoked, onPaymentSuccess } from "./handlers.server"
+import { onPaymentRefunded, onPaymentRevoked, onPaymentSuccess } from "./handlers.server"
 import type { PaymentsConfig } from "./types"
 
 type PaymentSuccessEvent = Parameters<typeof onPaymentSuccess>[0]
 type PaymentRevokedEvent = Parameters<typeof onPaymentRevoked>[0]
+type PaymentRefundedEvent = Parameters<typeof onPaymentRefunded>[0]
 
 function paymentSuccessEvent(
   type: PaymentSuccessEvent["type"],
@@ -44,6 +45,24 @@ function paymentRevokedEvent(
     api_version: "2026-10",
     data,
   } as unknown as PaymentRevokedEvent
+}
+
+interface PaymentRefundedEventData {
+  product_id: string
+  customer: { email: string }
+  subscription_id?: string | null
+  status?: "draft" | "pending" | "paid" | "refunded" | "partially_refunded" | "void"
+  refunded_amount?: number
+  total_amount?: number
+}
+
+function paymentRefundedEvent(data: PaymentRefundedEventData): PaymentRefundedEvent {
+  return {
+    type: "order.refunded",
+    timestamp: new Date().toISOString(),
+    api_version: "2026-10",
+    data,
+  } as unknown as PaymentRefundedEvent
 }
 
 vi.mock("@/db/main", () => ({
@@ -165,46 +184,149 @@ describe("payment handlers", () => {
     })
   })
 
-  describe.each(["order.refunded", "subscription.revoked"] as const)(
-    "on '%s' event",
-    (eventType) => {
-      it("revokes user access", async () => {
-        await grantUserRole(existingUserId, "premium")
-        await onPaymentRevoked(
-          paymentRevokedEvent(eventType, {
-            product_id: "pro-preview-product-id",
-            customer: { email: "existing@example.com" },
-          }),
-        )
+  describe("on 'subscription.revoked' event", () => {
+    it("revokes user access", async () => {
+      await grantUserRole(existingUserId, "premium")
+      await onPaymentRevoked(
+        paymentRevokedEvent("subscription.revoked", {
+          product_id: "pro-preview-product-id",
+          customer: { email: "existing@example.com" },
+        }),
+      )
 
-        expect(await hasUserRole(existingUserId, "premium")).toBe(false)
-        expect(sendAccessRevokedEmail).toHaveBeenCalledWith({
-          to: "existing@example.com",
-          productName: "Pro",
-        })
+      expect(await hasUserRole(existingUserId, "premium")).toBe(false)
+      expect(sendAccessRevokedEmail).toHaveBeenCalledWith({
+        to: "existing@example.com",
+        productName: "Pro",
       })
+    })
 
-      it("is a no-op when user is not found", async () => {
-        await onPaymentRevoked(
-          paymentRevokedEvent(eventType, {
-            product_id: "pro-preview-product-id",
-            customer: { email: "not-found@example.com" },
-          }),
-        )
+    it("is a no-op when user is not found", async () => {
+      await onPaymentRevoked(
+        paymentRevokedEvent("subscription.revoked", {
+          product_id: "pro-preview-product-id",
+          customer: { email: "not-found@example.com" },
+        }),
+      )
 
-        expect(sendAccessRevokedEmail).not.toHaveBeenCalled()
+      expect(sendAccessRevokedEmail).not.toHaveBeenCalled()
+    })
+
+    it("is a no-op when product is not found", async () => {
+      await onPaymentRevoked(
+        paymentRevokedEvent("subscription.revoked", {
+          product_id: "not-found-product-id",
+          customer: { email: "existing@example.com" },
+        }),
+      )
+
+      expect(sendAccessRevokedEmail).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("on 'order.refunded' event", () => {
+    it("revokes user access for a fully refunded one-time purchase", async () => {
+      await grantUserRole(existingUserId, "premium")
+      await onPaymentRefunded(
+        paymentRefundedEvent({
+          product_id: "pro-preview-product-id",
+          customer: { email: "existing@example.com" },
+          subscription_id: null,
+          status: "refunded",
+          refunded_amount: 1000,
+          total_amount: 1000,
+        }),
+      )
+
+      expect(await hasUserRole(existingUserId, "premium")).toBe(false)
+      expect(sendAccessRevokedEmail).toHaveBeenCalledWith({
+        to: "existing@example.com",
+        productName: "Pro",
       })
+    })
 
-      it("is a no-op when product is not found", async () => {
-        await onPaymentRevoked(
-          paymentRevokedEvent(eventType, {
-            product_id: "not-found-product-id",
-            customer: { email: "existing@example.com" },
-          }),
-        )
+    it("revokes user access when a one-time refund amount covers the order", async () => {
+      await grantUserRole(existingUserId, "premium")
+      await onPaymentRefunded(
+        paymentRefundedEvent({
+          product_id: "pro-preview-product-id",
+          customer: { email: "existing@example.com" },
+          subscription_id: null,
+          status: "paid",
+          refunded_amount: 1000,
+          total_amount: 1000,
+        }),
+      )
 
-        expect(sendAccessRevokedEmail).not.toHaveBeenCalled()
+      expect(await hasUserRole(existingUserId, "premium")).toBe(false)
+      expect(sendAccessRevokedEmail).toHaveBeenCalledWith({
+        to: "existing@example.com",
+        productName: "Pro",
       })
-    },
-  )
+    })
+
+    it("does not revoke or email for a partial one-time refund", async () => {
+      await grantUserRole(existingUserId, "premium")
+      await onPaymentRefunded(
+        paymentRefundedEvent({
+          product_id: "pro-preview-product-id",
+          customer: { email: "existing@example.com" },
+          subscription_id: null,
+          status: "partially_refunded",
+          refunded_amount: 200,
+          total_amount: 1000,
+        }),
+      )
+
+      expect(await hasUserRole(existingUserId, "premium")).toBe(true)
+      expect(sendAccessRevokedEmail).not.toHaveBeenCalled()
+    })
+
+    it("does not revoke or email for a fully refunded subscription invoice", async () => {
+      await grantUserRole(existingUserId, "premium")
+      await onPaymentRefunded(
+        paymentRefundedEvent({
+          product_id: "pro-preview-product-id",
+          customer: { email: "existing@example.com" },
+          subscription_id: "sub_123",
+          status: "refunded",
+          refunded_amount: 1000,
+          total_amount: 1000,
+        }),
+      )
+
+      expect(await hasUserRole(existingUserId, "premium")).toBe(true)
+      expect(sendAccessRevokedEmail).not.toHaveBeenCalled()
+    })
+
+    it("is a no-op when user is not found", async () => {
+      await onPaymentRefunded(
+        paymentRefundedEvent({
+          product_id: "pro-preview-product-id",
+          customer: { email: "not-found@example.com" },
+          subscription_id: null,
+          status: "refunded",
+          refunded_amount: 1000,
+          total_amount: 1000,
+        }),
+      )
+
+      expect(sendAccessRevokedEmail).not.toHaveBeenCalled()
+    })
+
+    it("is a no-op when product is not found", async () => {
+      await onPaymentRefunded(
+        paymentRefundedEvent({
+          product_id: "not-found-product-id",
+          customer: { email: "existing@example.com" },
+          subscription_id: null,
+          status: "refunded",
+          refunded_amount: 1000,
+          total_amount: 1000,
+        }),
+      )
+
+      expect(sendAccessRevokedEmail).not.toHaveBeenCalled()
+    })
+  })
 })
