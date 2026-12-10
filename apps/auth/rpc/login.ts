@@ -7,15 +7,12 @@ import { z } from "zod"
 import { parseFormData } from "@/form"
 
 import { auth } from "../auth.server"
-import {
-  HUMAN_VERIFICATION_FAILED_MESSAGE,
-  headersWithTurnstileToken,
-} from "../plugins/turnstile.server"
+import { headersWithTurnstileToken } from "../plugins/turnstile.server"
 import { getRedirectUrl } from "../redirect"
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   "Invalid OTP": "Invalid verification code",
-  [HUMAN_VERIFICATION_FAILED_MESSAGE]: HUMAN_VERIFICATION_FAILED_MESSAGE,
+  "Human verification failed": "Human verification failed",
 }
 
 export function getAuthErrorMessage(error: unknown, fallback: string) {
