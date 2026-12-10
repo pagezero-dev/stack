@@ -7,8 +7,23 @@ import { z } from "zod"
 import { parseFormData } from "@/form"
 
 import { auth } from "../auth.server"
-import { headersWithTurnstileToken } from "../plugins/turnstile.server"
+import {
+  HUMAN_VERIFICATION_FAILED_MESSAGE,
+  headersWithTurnstileToken,
+} from "../plugins/turnstile.server"
 import { getRedirectUrl } from "../redirect"
+
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  "Invalid OTP": "Invalid verification code",
+  [HUMAN_VERIFICATION_FAILED_MESSAGE]: HUMAN_VERIFICATION_FAILED_MESSAGE,
+}
+
+export function getAuthErrorMessage(error: unknown, fallback: string) {
+  if (!(error instanceof Error)) {
+    return fallback
+  }
+  return AUTH_ERROR_MESSAGES[error.message] ?? fallback
+}
 
 export const loginFormSchema = z.object({
   email: z.email(),
@@ -26,13 +41,6 @@ export const getLoginPageData = createServerFn({ method: "GET" })
     }
   })
 
-function getAuthErrorMessage(error: unknown, fallback: string) {
-  if (error instanceof Error && error.message) {
-    return error.message === "Invalid OTP" ? "Invalid verification code" : error.message
-  }
-  return fallback
-}
-
 export const loginFormAction = createServerFn({ method: "POST" })
   .validator((data: FormData) => parseFormData(loginFormSchema, data))
   .handler(async ({ data }) => {
@@ -49,7 +57,10 @@ export const loginFormAction = createServerFn({ method: "POST" })
           headers,
         })
       } catch (error) {
-        throw new Error(getAuthErrorMessage(error, "Failed to send an email"), { cause: error })
+        return {
+          error: getAuthErrorMessage(error, "Failed to send an email"),
+          email,
+        }
       }
 
       return {

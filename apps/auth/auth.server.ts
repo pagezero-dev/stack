@@ -13,13 +13,15 @@ import { ac, admin as adminRole, elite, premium, user } from "./access"
 import { createCheckoutGuardPlugin, createPolarPlugins } from "./plugins/polar.server"
 import { createAuthTurnstilePlugin } from "./plugins/turnstile.server"
 
+const websiteHost = new URL(config.core.websiteUrl).host
+
 export const auth = betterAuth({
   database: drizzleAdapter(getMainDb(), {
     provider: "sqlite",
     schema,
   }),
   baseURL: {
-    allowedHosts: ["localhost:*", "*.workers.dev", new URL(config.core.websiteUrl).host],
+    allowedHosts: [websiteHost, `*-${websiteHost}`, "localhost:*"],
   },
   secret: env.BETTER_AUTH_SECRET,
   emailAndPassword: {
