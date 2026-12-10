@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start"
 import { getRequestHeader } from "@tanstack/react-start/server"
-import { signJWT } from "better-auth/crypto"
+import { symmetricEncodeJWT } from "better-auth/crypto"
 import { env } from "cloudflare:workers"
 import { z } from "zod"
 
@@ -9,7 +9,7 @@ import config from "@/config"
 import { sendNewsletterConfirmEmail } from "@/email/templates.server"
 import { parseFormData } from "@/form"
 
-import { buildConfirmUrl } from "../newsletter.server"
+import { buildConfirmUrl, NEWSLETTER_TOKEN_SALT } from "../newsletter.server"
 
 const CONFIRM_TOKEN_EXPIRES_IN_SECONDS = 30 * 60
 
@@ -41,7 +41,12 @@ export const subscribeFormAction = createServerFn({ method: "POST" })
       }
     }
 
-    const token = await signJWT({ email }, env.BETTER_AUTH_SECRET, CONFIRM_TOKEN_EXPIRES_IN_SECONDS)
+    const token = await symmetricEncodeJWT(
+      { email },
+      env.BETTER_AUTH_SECRET,
+      NEWSLETTER_TOKEN_SALT,
+      CONFIRM_TOKEN_EXPIRES_IN_SECONDS,
+    )
     const confirmUrl = buildConfirmUrl(config.core.websiteUrl, token)
 
     try {
