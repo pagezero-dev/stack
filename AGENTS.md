@@ -28,7 +28,6 @@ PageZERO is a full-stack TypeScript starter for Cloudflare: TanStack Start, Work
 ├── packages/                  # Shared code (`@/` maps here first)
 │   ├── cloudflare/            # Turnstile, Workers test stub
 │   ├── config/                # App (`index.ts`, env files) and Worker (`cloudflare/`)
-│   ├── crypto/                # Server-side crypto
 │   ├── date/                  # Date helpers
 │   ├── db/                    # D1 access, generated schema barrel, migrations
 │   ├── form/                  # parseFormData, useFormAction

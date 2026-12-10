@@ -1,18 +1,32 @@
 import { notFound } from "@tanstack/react-router"
 import { createServerFn } from "@tanstack/react-start"
+import { verifyJWT } from "better-auth/crypto"
 import { env } from "cloudflare:workers"
 import { Resend } from "resend"
 import { z } from "zod"
 
-import { verify } from "@/crypto"
-import { isExpired } from "@/date"
 import { parseFormData } from "@/form"
 
+interface NewsletterConfirmJwtPayload {
+  email: string
+}
+
 export const confirmFormSchema = z.object({
-  email: z.email(),
-  expiresAt: z.coerce.number(),
-  signature: z.string(),
+  token: z.string(),
 })
+
+async function readConfirmPayload(token: string) {
+  if (!env.BETTER_AUTH_SECRET) {
+    throw new Error("BETTER_AUTH_SECRET is not set")
+  }
+
+  const payload = await verifyJWT<NewsletterConfirmJwtPayload>(token, env.BETTER_AUTH_SECRET)
+  if (!payload?.email) {
+    return null
+  }
+
+  return payload
+}
 
 export const getConfirmPageData = createServerFn({ method: "GET" })
   .validator((data) => {
@@ -23,41 +37,27 @@ export const getConfirmPageData = createServerFn({ method: "GET" })
     }
   })
   .handler(async ({ data }) => {
-    if (!env.BETTER_AUTH_SECRET) {
-      throw new Error("BETTER_AUTH_SECRET is not set")
-    }
+    const payload = await readConfirmPayload(data.token)
 
-    const { email, expiresAt, signature } = data
-    const isValidLink = await verify(env.BETTER_AUTH_SECRET, { email, expiresAt }, signature)
-
-    if (!isValidLink) {
+    if (!payload) {
       throw notFound()
     }
 
     return {
-      email,
-      expiresAt,
-      signature,
+      email: payload.email,
+      token: data.token,
     }
   })
 
 export const confirmFormAction = createServerFn({ method: "POST" })
   .validator((data: FormData) => parseFormData(confirmFormSchema, data))
   .handler(async ({ data }) => {
-    if (!env.BETTER_AUTH_SECRET) {
-      throw new Error("BETTER_AUTH_SECRET is not set")
-    }
-
-    const { email, expiresAt, signature } = data
-
-    const isValid = await verify(env.BETTER_AUTH_SECRET, { email, expiresAt }, signature)
-    if (!isValid) {
+    const payload = await readConfirmPayload(data.token)
+    if (!payload) {
       throw new Error("Invalid confirmation link")
     }
 
-    if (isExpired(expiresAt)) {
-      throw new Error("Confirmation link has expired")
-    }
+    const { email } = payload
 
     if (!env.RESEND_API_KEY) {
       throw new Error("Newsletter signup is not configured")

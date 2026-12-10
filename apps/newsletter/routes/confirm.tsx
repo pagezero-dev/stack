@@ -11,24 +11,20 @@ import { Heading, Muted } from "@/ui/typography"
 import { confirmFormAction, confirmFormSchema, getConfirmPageData } from "../rpc"
 
 const confirmSearchSchema = z.object({
-  email: z.string().catch(""),
-  expiresAt: z.coerce.number().catch(0),
-  signature: z.string().catch(""),
+  token: z.string().catch(""),
 })
 
 export const Route = createFileRoute("/newsletter/confirm")({
   validateSearch: confirmSearchSchema,
   loaderDeps: ({ search }) => ({
-    email: search.email,
-    expiresAt: search.expiresAt,
-    signature: search.signature,
+    token: search.token,
   }),
   loader: async ({ deps }) => getConfirmPageData({ data: deps }),
   component: Confirm,
 })
 
 function Confirm() {
-  const { email, expiresAt, signature } = Route.useLoaderData()
+  const { email, token } = Route.useLoaderData()
   const { data, error, isPending, onSubmit } = useFormAction(confirmFormSchema, confirmFormAction)
   const { success } = data || {}
 
@@ -62,9 +58,7 @@ function Confirm() {
 
         {!success && (
           <div className="space-y-4">
-            <input type="hidden" name="email" value={email} />
-            <input type="hidden" name="expiresAt" value={expiresAt} />
-            <input type="hidden" name="signature" value={signature} />
+            <input type="hidden" name="token" value={token} />
             <Button type="submit" disabled={isPending}>
               {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
               Confirm subscription
