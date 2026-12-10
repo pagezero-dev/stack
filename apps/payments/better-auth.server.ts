@@ -6,7 +6,7 @@ import { env } from "cloudflare:workers"
 import config from "@/config"
 import { getAppMode } from "@/core"
 
-import { onPaymentRevoked, onPaymentSuccess } from "./handlers.server"
+import { onPaymentRefunded, onPaymentRevoked, onPaymentSuccess } from "./handlers.server"
 
 export const POLAR_NOT_CONFIGURED_MESSAGE =
   "Polar is not configured. Set POLAR_ACCESS_TOKEN to enable payments."
@@ -53,7 +53,7 @@ export function createPolarPlugins() {
         secret: env.POLAR_WEBHOOK_SECRET,
         onOrderPaid: onPaymentSuccess,
         onSubscriptionActive: onPaymentSuccess,
-        onOrderRefunded: onPaymentRevoked,
+        onOrderRefunded: onPaymentRefunded,
         onSubscriptionRevoked: onPaymentRevoked,
       })
     : null

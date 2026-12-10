@@ -73,3 +73,23 @@ export async function onPaymentRevoked(event: PaymentRevokedEvent) {
     productName: productConfig.name,
   })
 }
+
+export async function onPaymentRefunded(event: webhooks.WebhookOrderRefundedPayload) {
+  const { subscription_id, status, refunded_amount, refunded_tax_amount, total_amount } = event.data
+
+  if (subscription_id) {
+    return
+  }
+
+  const isFullyRefunded =
+    status === "refunded" ||
+    (status !== "partially_refunded" &&
+      total_amount > 0 &&
+      refunded_amount + refunded_tax_amount >= total_amount)
+
+  if (!isFullyRefunded) {
+    return
+  }
+
+  await onPaymentRevoked(event)
+}
