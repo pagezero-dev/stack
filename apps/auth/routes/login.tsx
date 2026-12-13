@@ -40,7 +40,6 @@ function Login() {
     },
   })
   const { email, success, error: actionError } = data ?? {}
-  const turnstileSubjectKey = isPending ? "pending" : "idle"
 
   return (
     <form onSubmit={onSubmit} noValidate>
@@ -53,7 +52,7 @@ function Login() {
           success={success}
         />
         {cloudflareTurnstilePublicKey && (
-          <Turnstile siteKey={cloudflareTurnstilePublicKey} subjectKey={turnstileSubjectKey} />
+          <Turnstile siteKey={cloudflareTurnstilePublicKey} resetAfter={isPending} />
         )}
         <p>
           <UiLink size="sm" asChild className="text-muted-foreground">
