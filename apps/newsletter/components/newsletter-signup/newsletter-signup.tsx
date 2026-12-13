@@ -23,7 +23,6 @@ export function NewsletterSignup({
     subscribeFormAction,
   )
   const success = data?.success
-  const turnstileSubjectKey = isPending ? "pending" : "idle"
 
   return (
     <form onSubmit={onSubmit} noValidate className={cn("flex flex-col gap-2", className)}>
@@ -41,7 +40,7 @@ export function NewsletterSignup({
       )}
 
       {cloudflareTurnstilePublicKey ? (
-        <Turnstile siteKey={cloudflareTurnstilePublicKey} subjectKey={turnstileSubjectKey} />
+        <Turnstile siteKey={cloudflareTurnstilePublicKey} resetAfter={isPending} />
       ) : null}
 
       {!success ? (
