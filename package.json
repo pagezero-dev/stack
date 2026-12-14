@@ -22,6 +22,7 @@
     "deploy:production": "cf deploy --prebuilt --mode production",
     "dev": "NODE_OPTIONS=\"--inspect\" vite dev",
     "dev:email": "email dev -d ./apps/email/templates -p 3001",
+    "dev:explorer": "bunx open-cli http://localhost:3000/cdn-cgi/local/explorer",
     "doctor": "bun run check && bun run test && bun run test:e2e",
     "generate:secret": "bun -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"",
     "generate:types": "cf workers types",
