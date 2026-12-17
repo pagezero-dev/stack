@@ -33,18 +33,19 @@ describe("parseFormData", () => {
       name: z.string(),
     })
 
+    let error: unknown
     try {
       parseFormData(schema, formData)
-      expect.unreachable("Expected parseFormData to throw")
-    } catch (error) {
-      expect(error).toEqual({
-        message: "Invalid input: expected string, received undefined",
-        fields: {
-          email: ["Invalid input: expected string, received undefined"],
-          name: ["Invalid input: expected string, received undefined"],
-        },
-      })
+    } catch (caught) {
+      error = caught
     }
+    expect(error).toEqual({
+      message: "Invalid input: expected string, received undefined",
+      fields: {
+        email: ["Invalid input: expected string, received undefined"],
+        name: ["Invalid input: expected string, received undefined"],
+      },
+    })
   })
 
   it("includes per-field errors in FormError.fields", () => {
@@ -54,16 +55,17 @@ describe("parseFormData", () => {
       email: z.email(),
     })
 
+    let error: unknown
     try {
       parseFormData(schema, formData)
-      expect.unreachable("Expected parseFormData to throw")
-    } catch (error) {
-      expect(error).toMatchObject({
-        message: expect.any(String),
-        fields: {
-          email: [expect.any(String)],
-        },
-      })
+    } catch (caught) {
+      error = caught
     }
+    expect(error).toMatchObject({
+      message: expect.any(String),
+      fields: {
+        email: [expect.any(String)],
+      },
+    })
   })
 })
