@@ -2,15 +2,25 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "react"],
   "categories": {
+    "correctness": "error",
     "suspicious": "warn"
   },
   "settings": {
     "react": {
-      "version": "19.2.5"
+      "version": "19.2.8"
     }
   },
   "rules": {
     "react/react-in-jsx-scope": "off"
   },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "plugins": ["vitest"],
+      "rules": {
+        "vitest/require-mock-type-parameters": "off"
+      }
+    }
+  ],
   "ignorePatterns": ["packages/db/*/migrations/meta/*", "apps/routeTree.gen.ts"]
 }

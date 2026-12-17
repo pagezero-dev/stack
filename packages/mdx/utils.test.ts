@@ -39,7 +39,7 @@ describe("getMdxModuleBySlug", () => {
   it("throws when frontmatter is missing required fields", () => {
     const modules = { "./content/invalid.mdx": { default: () => null } }
 
-    expect(() => getMdxModuleBySlug(modules, frontmatterSchema, "invalid")).toThrow()
+    expect(() => getMdxModuleBySlug(modules, frontmatterSchema, "invalid")).toThrow(z.ZodError)
   })
 
   it("throws when imgSrc is missing", () => {
@@ -52,7 +52,9 @@ describe("getMdxModuleBySlug", () => {
       } as Frontmatter),
     ])
 
-    expect(() => getMdxModuleBySlug(modules, frontmatterSchema, "missing-cover")).toThrow()
+    expect(() => getMdxModuleBySlug(modules, frontmatterSchema, "missing-cover")).toThrow(
+      z.ZodError,
+    )
   })
 
   it("returns the MDX module with parsed frontmatter for a matching slug", () => {
@@ -185,7 +187,7 @@ describe("getMdxFrontmatters", () => {
       "./content/missing-title.mdx": { default: () => null },
     }
 
-    expect(() => getMdxFrontmatters(modules, frontmatterSchema)).toThrow()
+    expect(() => getMdxFrontmatters(modules, frontmatterSchema)).toThrow(z.ZodError)
   })
 
   it("throws when required frontmatter fields are missing", () => {
@@ -195,7 +197,7 @@ describe("getMdxFrontmatters", () => {
       } as Frontmatter),
     ])
 
-    expect(() => getMdxFrontmatters(modules, frontmatterSchema)).toThrow()
+    expect(() => getMdxFrontmatters(modules, frontmatterSchema)).toThrow(z.ZodError)
   })
 
   it("uses imgSrc from MDX frontmatter as-is", () => {
@@ -226,6 +228,6 @@ describe("getMdxFrontmatters", () => {
       },
     }
 
-    expect(() => getMdxFrontmatters(modules, frontmatterSchema)).toThrow()
+    expect(() => getMdxFrontmatters(modules, frontmatterSchema)).toThrow(z.ZodError)
   })
 })

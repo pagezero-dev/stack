@@ -1,5 +1,4 @@
 import type { HookEndpointContext } from "better-auth"
-import { APIError } from "better-auth/api"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -12,16 +11,19 @@ import {
   isPolarCheckoutPath,
 } from "./polar.server"
 
-function expectBadRequest(body: unknown, message: string) {
-  expect(() => assertCheckoutRequest(body)).toThrow(APIError)
+function thrownCheckoutError(body: unknown) {
   try {
     assertCheckoutRequest(body)
   } catch (error) {
-    expect(error).toMatchObject({
-      status: "BAD_REQUEST",
-      statusCode: 400,
-      message,
-    })
+    return error
+  }
+}
+
+function badRequest(message: string) {
+  return {
+    status: "BAD_REQUEST",
+    statusCode: 400,
+    message,
   }
 }
 
@@ -43,34 +45,40 @@ describe("assertCheckoutRequest", () => {
   })
 
   it("rejects a missing slug", () => {
-    expectBadRequest({}, CHECKOUT_SLUG_REQUIRED_MESSAGE)
+    expect(thrownCheckoutError({})).toMatchObject(badRequest(CHECKOUT_SLUG_REQUIRED_MESSAGE))
   })
 
   it("rejects raw Polar product IDs", () => {
-    expectBadRequest({ products: ["any-uuid"] }, CHECKOUT_PRODUCTS_NOT_ALLOWED_MESSAGE)
+    expect(thrownCheckoutError({ products: ["any-uuid"] })).toMatchObject(
+      badRequest(CHECKOUT_PRODUCTS_NOT_ALLOWED_MESSAGE),
+    )
   })
 
   it("rejects a client success_url", () => {
-    expectBadRequest(
-      { slug: "premium", success_url: "https://evil.com" },
-      CHECKOUT_SUCCESS_URL_NOT_ALLOWED_MESSAGE,
+    expect(thrownCheckoutError({ slug: "premium", success_url: "https://evil.com" })).toMatchObject(
+      badRequest(CHECKOUT_SUCCESS_URL_NOT_ALLOWED_MESSAGE),
     )
   })
 
   it("rejects a client return_url", () => {
-    expectBadRequest(
-      { slug: "premium", return_url: "https://evil.com" },
-      CHECKOUT_RETURN_URL_NOT_ALLOWED_MESSAGE,
+    expect(thrownCheckoutError({ slug: "premium", return_url: "https://evil.com" })).toMatchObject(
+      badRequest(CHECKOUT_RETURN_URL_NOT_ALLOWED_MESSAGE),
     )
   })
 
   it("rejects an unknown slug", () => {
-    expectBadRequest({ slug: "not-a-product" }, CHECKOUT_SLUG_REQUIRED_MESSAGE)
+    expect(thrownCheckoutError({ slug: "not-a-product" })).toMatchObject(
+      badRequest(CHECKOUT_SLUG_REQUIRED_MESSAGE),
+    )
   })
 
   it("rejects inherited object property names as slugs", () => {
-    expectBadRequest({ slug: "constructor" }, CHECKOUT_SLUG_REQUIRED_MESSAGE)
-    expectBadRequest({ slug: "toString" }, CHECKOUT_SLUG_REQUIRED_MESSAGE)
+    expect(thrownCheckoutError({ slug: "constructor" })).toMatchObject(
+      badRequest(CHECKOUT_SLUG_REQUIRED_MESSAGE),
+    )
+    expect(thrownCheckoutError({ slug: "toString" })).toMatchObject(
+      badRequest(CHECKOUT_SLUG_REQUIRED_MESSAGE),
+    )
   })
 })
 
